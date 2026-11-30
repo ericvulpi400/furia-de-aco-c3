@@ -1,0 +1,312 @@
+/* =========================================================
+   Fúria de Aço: Ferro-Velho — estilos
+   Paleta: asfalto escuro, amarelo de faixa de perigo e ferrugem
+   ========================================================= */
+
+:root {
+  --fundo: #121417;
+  --painel: #1c1f24;
+  --borda: #2c3038;
+  --texto: #e8e4da;
+  --texto-suave: #9a978f;
+  --amarelo: #f2b705;
+  --ferrugem: #c4561f;
+  --dourado: #ffd54a;
+  --vida: #5cc46b;
+  --fonte: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #22262c 0%, var(--fundo) 60%);
+  color: var(--texto);
+  font-family: var(--fonte);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.jogo {
+  width: min(960px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- Painel e placar ---------- */
+
+.painel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.logo {
+  font-size: 1.6rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--amarelo);
+  text-shadow: 2px 2px 0 #000;
+}
+
+.logo span {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.35em;
+  color: var(--ferrugem);
+  margin-top: 4px;
+}
+
+.placar {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+}
+
+.placar-item {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.placar-rotulo {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--texto-suave);
+}
+
+.placar-valor {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.placar-vida {
+  min-width: 140px;
+}
+
+.barra-vida {
+  width: 100%;
+  height: 6px;
+  margin: 4px 0 2px;
+  background: #33373f;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.barra-vida-cheia {
+  width: 100%;
+  height: 100%;
+  background: var(--vida);
+  transition: width 0.2s, background-color 0.2s;
+}
+
+/* ---------- Arena ---------- */
+
+.arena {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 600;
+  border-radius: 10px;
+  overflow: hidden;
+  /* moldura em faixas de perigo */
+  padding: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--amarelo) 0 16px,
+    #111 16px 32px
+  );
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+#tela {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: #3a3a37;
+}
+
+/* ---------- Telas por cima da arena ---------- */
+
+.sobreposicao {
+  position: absolute;
+  inset: 8px;
+  border-radius: 4px;
+  background: rgba(10, 11, 13, 0.78);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.escondida {
+  display: none;
+}
+
+.cartao {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-top: 4px solid var(--amarelo);
+  border-radius: 10px;
+  padding: 24px 28px;
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.cartao-sobretitulo {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: var(--ferrugem);
+  font-weight: 700;
+}
+
+.cartao-titulo {
+  font-size: 1.8rem;
+  text-transform: uppercase;
+  margin: 4px 0 16px;
+}
+
+.regras {
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+  line-height: 1.45;
+}
+
+.regras li {
+  padding-left: 14px;
+  border-left: 3px solid var(--borda);
+}
+
+.tecla {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 5px;
+  margin: 0 1px;
+  border: 1px solid #555a63;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  background: #2a2e35;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dourado {
+  color: var(--dourado);
+}
+
+.ferrugem {
+  color: var(--ferrugem);
+}
+
+.botao {
+  font-family: var(--fonte);
+  font-size: 1.1rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #111;
+  background: var(--amarelo);
+  border: none;
+  border-bottom: 4px solid #a67d00;
+  border-radius: 8px;
+  padding: 12px 36px;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.1s;
+}
+
+.botao:hover {
+  filter: brightness(1.1);
+}
+
+.botao:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.botao:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 3px;
+}
+
+.resultado {
+  font-size: 1.2rem;
+  margin-bottom: 8px;
+}
+
+.resultado strong {
+  font-size: 2rem;
+  color: var(--amarelo);
+}
+
+.mensagem-recorde {
+  color: var(--dourado);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 8px;
+}
+
+.cartao-fim .botao {
+  margin-top: 12px;
+}
+
+/* ---------- Rodapé ---------- */
+
+.rodape {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+
+/* ---------- Telas pequenas ---------- */
+
+@media (max-width: 720px) {
+  .painel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .logo {
+    text-align: center;
+  }
+
+  .placar-item {
+    flex: 1;
+    min-width: 0;
+    padding: 6px;
+  }
+
+  .cartao {
+    padding: 16px;
+  }
+
+  .regras {
+    font-size: 0.85rem;
+  }
+}

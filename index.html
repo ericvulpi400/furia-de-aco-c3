@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fúria de Aço: Ferro-Velho</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <main class="jogo">
+
+    <!-- Painel com o nome do jogo e o placar da partida -->
+    <header class="painel">
+      <h1 class="logo">Fúria de Aço <span>Ferro-Velho</span></h1>
+
+      <ul class="placar">
+        <li class="placar-item">
+          <span class="placar-rotulo">Pontos</span>
+          <strong id="pontos" class="placar-valor">0</strong>
+        </li>
+        <li class="placar-item placar-vida">
+          <span class="placar-rotulo">Vida</span>
+          <div class="barra-vida"><div id="barra-vida-cheia" class="barra-vida-cheia"></div></div>
+          <strong id="vida" class="placar-valor">100</strong>
+        </li>
+        <li class="placar-item">
+          <span class="placar-rotulo">Tempo</span>
+          <strong id="tempo" class="placar-valor">90</strong>
+        </li>
+        <li class="placar-item">
+          <span class="placar-rotulo">Recorde</span>
+          <strong id="recorde" class="placar-valor">0</strong>
+        </li>
+      </ul>
+    </header>
+
+    <!-- Arena: o canvas do jogo e as telas que aparecem por cima dele -->
+    <section class="arena">
+      <canvas id="tela" width="960" height="600"></canvas>
+
+      <div id="tela-inicio" class="sobreposicao">
+        <div class="cartao">
+          <p class="cartao-sobretitulo">Arena do ferro-velho</p>
+          <h2 class="cartao-titulo">Como jogar</h2>
+          <ul class="regras">
+            <li><span class="tecla">↑</span><span class="tecla">↓</span><span class="tecla">←</span><span class="tecla">→</span> ou <span class="tecla">W</span><span class="tecla">A</span><span class="tecla">S</span><span class="tecla">D</span> para dirigir o carro.</li>
+            <li>Recolha <b>sucata</b> espalhada pela arena: cada peça vale <b>10 pontos</b>. As peças <b class="dourado">douradas</b> valem <b>50</b>, mas somem rápido.</li>
+            <li>Fuja dos <b class="ferrugem">carros adversários</b>: cada batida tira <b>20 de vida</b>. A cada 20 segundos entra mais um na arena.</li>
+            <li>A partida dura <b>90 segundos</b> e acaba antes se a sua vida chegar a zero.</li>
+            <li><span class="tecla">P</span> pausa e continua o jogo.</li>
+          </ul>
+          <button id="botao-jogar" class="botao" type="button">Jogar</button>
+        </div>
+      </div>
+
+      <div id="tela-fim" class="sobreposicao escondida">
+        <div class="cartao cartao-fim">
+          <p id="motivo-fim" class="cartao-sobretitulo">Tempo esgotado</p>
+          <h2 class="cartao-titulo">Fim da partida</h2>
+          <p class="resultado">Você fez <strong id="pontos-finais">0</strong> pontos</p>
+          <p id="mensagem-recorde" class="mensagem-recorde escondida">Novo recorde!</p>
+          <button id="botao-reiniciar" class="botao" type="button">Jogar de novo</button>
+        </div>
+      </div>
+
+      <div id="tela-pausa" class="sobreposicao escondida">
+        <div class="cartao">
+          <h2 class="cartao-titulo">Pausado</h2>
+          <p>Aperte <span class="tecla">P</span> para continuar.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="rodape">
+      Trabalho C3 · Desenvolvimento de Aplicações Web I · TADS · FAESA · 2026/2
+    </footer>
+
+  </main>
+
+  <script src="js/jogo.js"></script>
+</body>
+</html>
