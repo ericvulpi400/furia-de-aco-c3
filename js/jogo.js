@@ -1,6 +1,6 @@
 // =========================================================
 // Fúria de Aço: Ferro-Velho
-// Etapa 3: sucatas e pontuação
+// Etapa 4: adversários, colisões e vida
 // =========================================================
 
 // ---------- Configurações ----------
@@ -24,6 +24,13 @@ const PONTOS_DOURADA = 50;
 const QUANTIDADE_SUCATAS = 8;
 const DURACAO_DOURADA = 5;    // segundos até a peça dourada sumir
 const INTERVALO_DOURADA = 9;  // segundos entre uma peça dourada e outra
+// Adversários e vida
+const VIDA_MAXIMA = 100;
+const DANO_BATIDA = 20;
+const ADVERSARIOS_INICIAIS = 2;
+const INTERVALO_ADVERSARIO = 20; // segundos para entrar mais um
+const TEMPO_INVENCIVEL = 1.2;    // segundos sem levar dano após uma batida
+const CORES_ADVERSARIOS = ["#c4561f", "#b8322a", "#8e44ad", "#2f7fbf", "#2e9a5a", "#d0d0d0"];
 
 // ---------- Elementos da página ----------
 const canvas = document.getElementById("tela");
@@ -33,6 +40,8 @@ const telaFim = document.getElementById("tela-fim");
 const botaoJogar = document.getElementById("botao-jogar");
 const botaoReiniciar = document.getElementById("botao-reiniciar");
 const elPontos = document.getElementById("pontos");
+const elVida = document.getElementById("vida");
+const elBarraVida = document.getElementById("barra-vida-cheia");
 
 // ---------- Estado da partida ----------
 // Tudo o que muda durante o jogo fica neste objeto.
@@ -44,6 +53,11 @@ const jogo = {
   sucatas: [],       // array com as peças de sucata na arena
   proximaDourada: 0, // contagem regressiva até a próxima peça dourada
   textos: [],        // textos "+10" que sobem quando você pega algo
+  vida: VIDA_MAXIMA,
+  adversarios: [],   // array com os carros inimigos
+  proximoAdversario: 0,
+  invencivel: 0,
+  tremor: 0,
   ultimoQuadro: 0,
   idQuadro: 0,
 };
@@ -203,6 +217,78 @@ function atualizarTextos(dt) {
   jogo.textos = jogo.textos.filter((t) => t.vida > 0);
 }
 
+// ---------- Adversários ----------
+function criarAdversario() {
+  const jogador = jogo.jogador;
+  // Nasce num dos dois cantos mais longe do jogador
+  const cantos = [
+    { x: MARGEM + 20, y: MARGEM + 20 },
+    { x: LARGURA - MARGEM - 20, y: MARGEM + 20 },
+    { x: MARGEM + 20, y: ALTURA - MARGEM - 20 },
+    { x: LARGURA - MARGEM - 20, y: ALTURA - MARGEM - 20 },
+  ];
+  cantos.sort((a, b) => distancia(b, jogador) - distancia(a, jogador));
+  const canto = cantos[Math.floor(Math.random() * 2)];
+
+  const numero = jogo.adversarios.length;
+  const adversario = criarCarro(canto.x, canto.y, Math.atan2(jogador.y - canto.y, jogador.x - canto.x));
+  adversario.velocidadeMaxima = Math.min(150 + numero * 14, 235); // cada novo é um pouco mais rápido
+  adversario.giro = 2.1;
+  adversario.atordoado = 0;
+  adversario.cor = CORES_ADVERSARIOS[numero % CORES_ADVERSARIOS.length];
+  return adversario;
+}
+
+function moverAdversarios(dt) {
+  const jogador = jogo.jogador;
+  for (const adv of jogo.adversarios) {
+    if (adv.atordoado > 0) {
+      // Depois de uma batida o adversário recua um pouco antes de voltar a perseguir
+      adv.atordoado -= dt;
+      adv.velocidade -= adv.velocidade * 3 * dt;
+    } else {
+      // Gira aos poucos na direção do jogador e acelera
+      const anguloAlvo = Math.atan2(jogador.y - adv.y, jogador.x - adv.x);
+      let diferenca = anguloAlvo - adv.angulo;
+      diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca)); // deixa entre -PI e PI
+      adv.angulo += limitar(diferenca, -adv.giro * dt, adv.giro * dt);
+      adv.velocidade = Math.min(adv.velocidadeMaxima, adv.velocidade + 220 * dt);
+    }
+    adv.x += Math.cos(adv.angulo) * adv.velocidade * dt;
+    adv.y += Math.sin(adv.angulo) * adv.velocidade * dt;
+    manterNaArena(adv);
+  }
+
+  jogo.proximoAdversario -= dt;
+  if (jogo.proximoAdversario <= 0) {
+    jogo.adversarios.push(criarAdversario());
+    jogo.proximoAdversario = INTERVALO_ADVERSARIO;
+  }
+}
+
+// Afasta dois carros que estão se sobrepondo
+function separar(a, b) {
+  const dist = distancia(a, b) || 0.01;
+  const sobreposicao = a.raio + b.raio - dist;
+  if (sobreposicao <= 0) return;
+  const nx = (a.x - b.x) / dist;
+  const ny = (a.y - b.y) / dist;
+  a.x += nx * sobreposicao / 2;
+  a.y += ny * sobreposicao / 2;
+  b.x -= nx * sobreposicao / 2;
+  b.y -= ny * sobreposicao / 2;
+}
+
+function levarDano(adversario) {
+  jogo.vida = Math.max(0, jogo.vida - DANO_BATIDA);
+  jogo.invencivel = TEMPO_INVENCIVEL;
+  jogo.tremor = 0.25;
+  jogo.jogador.velocidade *= -0.5;
+  adversario.velocidade = -140;
+  adversario.atordoado = 0.8;
+  criarTexto("-" + DANO_BATIDA, jogo.jogador.x, jogo.jogador.y - 20, "#ff5a3c");
+}
+
 // ---------- Colisões ----------
 function verificarColisoes() {
   const jogador = jogo.jogador;
@@ -220,11 +306,37 @@ function verificarColisoes() {
       }
     }
   }
+
+  // Jogador x adversários
+  for (const adv of jogo.adversarios) {
+    if (distancia(adv, jogador) < adv.raio + jogador.raio) {
+      separar(jogador, adv);
+      if (jogo.invencivel <= 0 && jogo.estado === "jogando") {
+        levarDano(adv);
+      }
+    }
+  }
+
+  // Adversários entre si
+  for (let i = 0; i < jogo.adversarios.length; i++) {
+    for (let k = i + 1; k < jogo.adversarios.length; k++) {
+      separar(jogo.adversarios[i], jogo.adversarios[k]);
+    }
+  }
 }
 
 // ---------- Placar (HTML) ----------
 function atualizarPlacar() {
   elPontos.textContent = jogo.pontos;
+  elVida.textContent = jogo.vida;
+  elBarraVida.style.width = (jogo.vida / VIDA_MAXIMA) * 100 + "%";
+  if (jogo.vida > 50) {
+    elBarraVida.style.backgroundColor = "#5cc46b";
+  } else if (jogo.vida > 20) {
+    elBarraVida.style.backgroundColor = "#f2b705";
+  } else {
+    elBarraVida.style.backgroundColor = "#e0452b";
+  }
 }
 
 // ---------- Desenho: chão da arena ----------
@@ -433,11 +545,16 @@ function desenharTextos() {
 // ---------- Desenho: quadro completo ----------
 function desenhar() {
   ctx.save();
+  if (jogo.tremor > 0) {
+    ctx.translate(aleatorio(-5, 5), aleatorio(-5, 5));
+  }
   ctx.drawImage(fundo, 0, 0);
   jogo.sucatas.forEach(desenharSucata);
+  jogo.adversarios.forEach((adv) => desenharCarro(adv, adv.cor, true));
 
   if (jogo.jogador) {
     let piscando = false;
+    piscando = jogo.invencivel > 0 && Math.floor(jogo.invencivel * 10) % 2 === 0;
     if (!piscando) {
       desenharCarro(jogo.jogador, "#f2b705", false);
     }
@@ -450,6 +567,9 @@ function desenhar() {
 function atualizar(dt) {
   moverJogador(dt);
   atualizarSucatas(dt);
+  moverAdversarios(dt);
+  jogo.invencivel = Math.max(0, jogo.invencivel - dt);
+  jogo.tremor = Math.max(0, jogo.tremor - dt);
   verificarColisoes();
   atualizarTextos(dt);
   atualizarPlacar();
@@ -483,6 +603,15 @@ function iniciarPartida() {
     jogo.sucatas.push(criarSucata("comum"));
   }
   jogo.proximaDourada = INTERVALO_DOURADA;
+
+  jogo.vida = VIDA_MAXIMA;
+  jogo.invencivel = 0;
+  jogo.tremor = 0;
+  jogo.adversarios = [];
+  for (let i = 0; i < ADVERSARIOS_INICIAIS; i++) {
+    jogo.adversarios.push(criarAdversario());
+  }
+  jogo.proximoAdversario = INTERVALO_ADVERSARIO;
 
   soltarTodasAsTeclas();
   botaoJogar.blur();      // tira o foco do botão para o Espaço/Enter não reiniciar
