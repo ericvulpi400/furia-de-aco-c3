@@ -276,6 +276,77 @@ body {
   margin-top: 12px;
 }
 
+/* ---------- Estatísticas do fim da partida ---------- */
+
+.estatisticas {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.estatisticas li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 84px;
+  padding: 8px 10px;
+  background: #15171b;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.estatisticas strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.estatisticas span {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--texto-suave);
+}
+
+/* ---------- Avisos no placar ---------- */
+
+/* relógio vermelho e pulsando nos últimos segundos */
+.placar-valor.alerta {
+  color: #ff5a3c;
+  animation: pulsar 0.5s ease-in-out infinite alternate;
+}
+
+/* barra de vida piscando quando está quase no fim */
+.barra-vida.critica {
+  animation: piscar 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+  from { transform: scale(1); }
+  to { transform: scale(1.18); }
+}
+
+@keyframes piscar {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+/* ---------- Aviso de teclado (só em telas de toque) ---------- */
+
+.aviso-teclado {
+  display: none;
+  margin-bottom: 16px;
+  color: var(--ferrugem);
+  font-weight: 700;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .aviso-teclado {
+    display: block;
+  }
+}
+
 /* ---------- Rodapé ---------- */
 
 .rodape {
@@ -308,5 +379,13 @@ body {
 
   .regras {
     font-size: 0.85rem;
+  }
+}
+
+/* Quem prefere menos animação não vê os avisos pulsando */
+@media (prefers-reduced-motion: reduce) {
+  .placar-valor.alerta,
+  .barra-vida.critica {
+    animation: none;
   }
 }

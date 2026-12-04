@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fúria de Aço: Ferro-Velho</title>
+  <meta name="description" content="Jogo de arena 2D em JavaScript puro: recolha sucata e fuja dos carros adversários no ferro-velho.">
+  <meta name="theme-color" content="#121417">
+  <!-- ícone embutido: evita o erro 404 de favicon no console -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -36,7 +40,7 @@
 
     <!-- Arena: o canvas do jogo e as telas que aparecem por cima dele -->
     <section class="arena">
-      <canvas id="tela" width="960" height="600"></canvas>
+      <canvas id="tela" width="960" height="600" role="img" aria-label="Arena do ferro-velho com o seu carro, os adversários e a sucata"></canvas>
 
       <div id="tela-inicio" class="sobreposicao">
         <div class="cartao">
@@ -49,6 +53,7 @@
             <li>A partida dura <b>90 segundos</b> e acaba antes se a sua vida chegar a zero.</li>
             <li><span class="tecla">P</span> pausa e continua o jogo.</li>
           </ul>
+          <p class="aviso-teclado">Este jogo usa o teclado. Abra no computador para jogar.</p>
           <button id="botao-jogar" class="botao" type="button">Jogar</button>
         </div>
       </div>
@@ -59,6 +64,11 @@
           <h2 class="cartao-titulo">Fim da partida</h2>
           <p class="resultado">Você fez <strong id="pontos-finais">0</strong> pontos</p>
           <p id="mensagem-recorde" class="mensagem-recorde escondida">Novo recorde!</p>
+          <ul class="estatisticas">
+            <li><strong id="stat-sucatas">0</strong><span>sucatas</span></li>
+            <li><strong id="stat-douradas">0</strong><span>douradas</span></li>
+            <li><strong id="stat-batidas">0</strong><span>batidas</span></li>
+          </ul>
           <button id="botao-reiniciar" class="botao" type="button">Jogar de novo</button>
         </div>
       </div>

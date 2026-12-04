@@ -1,9 +1,11 @@
 // =========================================================
 // Fúria de Aço: Ferro-Velho
-// Etapa 5: tempo, fim de rodada e reinício
+// Etapa 6: acabamento (efeitos visuais, estatísticas e ajustes finais)
 // =========================================================
 
 // ---------- Configurações ----------
+// Os números abaixo controlam a dificuldade (vida, dano, adversários,
+// tempo). Para deixar o jogo mais fácil ou mais difícil, mexa só aqui.
 // Tamanho interno do canvas (o CSS estica na tela, mas a lógica
 // do jogo sempre trabalha com estas medidas).
 const LARGURA = 960;
@@ -34,6 +36,12 @@ const CORES_ADVERSARIOS = ["#c4561f", "#b8322a", "#8e44ad", "#2f7fbf", "#2e9a5a"
 // Partida
 const DURACAO_PARTIDA = 90;
 const CHAVE_RECORDE = "furia-de-aco-recorde";
+// Efeitos visuais
+const MAXIMO_PARTICULAS = 160;
+const DURACAO_FLASH = 0.3;       // segundos do clarão vermelho quando leva dano
+const TEMPO_ALERTA = 10;         // o relógio fica vermelho nos últimos segundos
+// Quem pediu menos animação no sistema não leva tremor de tela nem clarão
+const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- Elementos da página ----------
 const canvas = document.getElementById("tela");
@@ -51,6 +59,9 @@ const elPontosFinais = document.getElementById("pontos-finais");
 const elMotivoFim = document.getElementById("motivo-fim");
 const elMensagemRecorde = document.getElementById("mensagem-recorde");
 const telaPausa = document.getElementById("tela-pausa");
+const elStatSucatas = document.getElementById("stat-sucatas");
+const elStatDouradas = document.getElementById("stat-douradas");
+const elStatBatidas = document.getElementById("stat-batidas");
 
 // ---------- Estado da partida ----------
 // Tudo o que muda durante o jogo fica neste objeto.
@@ -67,6 +78,11 @@ const jogo = {
   proximoAdversario: 0,
   invencivel: 0,
   tremor: 0,
+  flash: 0,          // clarão vermelho ao levar dano
+  particulas: [],    // faíscas e poeira
+  coletadas: 0,      // estatísticas mostradas no fim da partida
+  douradas: 0,
+  batidas: 0,
   tempoRestante: DURACAO_PARTIDA,
   recorde: carregarRecorde(),
   ultimoQuadro: 0,
@@ -84,7 +100,8 @@ function aoApertarTecla(evento) {
     teclas[evento.code] = true;
     evento.preventDefault(); // impede as setas de rolarem a página
   }
-  if (evento.code === "KeyP") {
+  // !evento.repeat ignora a repetição automática de quem segura a tecla
+  if (evento.code === "KeyP" && !evento.repeat) {
     alternarPausa();
   }
 }
@@ -213,6 +230,85 @@ function atualizarSucatas(dt) {
   }
 }
 
+// ---------- Partículas ----------
+// Faíscas (ao coletar e ao bater) e poeira (atrás do carro em velocidade).
+function criarFaiscas(x, y, cor, quantidade) {
+  for (let i = 0; i < quantidade && jogo.particulas.length < MAXIMO_PARTICULAS; i++) {
+    const angulo = aleatorio(0, Math.PI * 2);
+    const velocidade = aleatorio(60, 230);
+    const duracao = aleatorio(0.25, 0.55);
+    jogo.particulas.push({
+      x, y, cor, duracao,
+      vx: Math.cos(angulo) * velocidade,
+      vy: Math.sin(angulo) * velocidade,
+      vida: duracao,
+      tamanho: aleatorio(2, 4),
+      poeira: false,
+    });
+  }
+}
+
+function criarPoeira(carro) {
+  if (jogo.particulas.length >= MAXIMO_PARTICULAS) return;
+  // nasce na traseira do carro
+  jogo.particulas.push({
+    x: carro.x - Math.cos(carro.angulo) * 20 + aleatorio(-4, 4),
+    y: carro.y - Math.sin(carro.angulo) * 20 + aleatorio(-4, 4),
+    cor: "180, 160, 130",
+    duracao: 0.6,
+    vx: aleatorio(-15, 15),
+    vy: aleatorio(-15, 15),
+    vida: 0.6,
+    tamanho: aleatorio(3, 6),
+    poeira: true,
+  });
+}
+
+function atualizarParticulas(dt) {
+  // O jogador levanta poeira quando anda rápido
+  const jogador = jogo.jogador;
+  if (Math.abs(jogador.velocidade) > 140 && Math.random() < dt * 30) {
+    criarPoeira(jogador);
+  }
+
+  for (const p of jogo.particulas) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx -= p.vx * 3 * dt; // vão perdendo velocidade
+    p.vy -= p.vy * 3 * dt;
+    p.vida -= dt;
+  }
+  jogo.particulas = jogo.particulas.filter((p) => p.vida > 0);
+}
+
+function desenharParticulas() {
+  for (const p of jogo.particulas) {
+    const fracao = p.vida / p.duracao; // 1 = recém-criada, 0 = sumindo
+    if (p.poeira) {
+      ctx.fillStyle = "rgba(" + p.cor + ", " + (fracao * 0.3) + ")";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.tamanho * (2 - fracao), 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = fracao;
+      ctx.fillStyle = p.cor;
+      ctx.fillRect(p.x - p.tamanho / 2, p.y - p.tamanho / 2, p.tamanho, p.tamanho);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// Clarão vermelho nas bordas da tela quando o jogador leva dano
+function desenharFlash() {
+  if (jogo.flash <= 0) return;
+  const intensidade = jogo.flash / DURACAO_FLASH;
+  const clarao = ctx.createRadialGradient(LARGURA / 2, ALTURA / 2, ALTURA * 0.3, LARGURA / 2, ALTURA / 2, LARGURA * 0.6);
+  clarao.addColorStop(0, "rgba(224, 69, 43, 0)");
+  clarao.addColorStop(1, "rgba(224, 69, 43, " + (intensidade * 0.55) + ")");
+  ctx.fillStyle = clarao;
+  ctx.fillRect(0, 0, LARGURA, ALTURA);
+}
+
 // ---------- Pontuação ----------
 function marcarPontos(valor, x, y, cor) {
   jogo.pontos += valor;
@@ -296,11 +392,14 @@ function separar(a, b) {
 function levarDano(adversario) {
   jogo.vida = Math.max(0, jogo.vida - DANO_BATIDA);
   jogo.invencivel = TEMPO_INVENCIVEL;
-  jogo.tremor = 0.25;
+  jogo.tremor = reduzirMovimento ? 0 : 0.25;
+  jogo.flash = reduzirMovimento ? 0 : DURACAO_FLASH;
+  jogo.batidas++;
   jogo.jogador.velocidade *= -0.5;
   adversario.velocidade = -140;
   adversario.atordoado = 0.8;
   criarTexto("-" + DANO_BATIDA, jogo.jogador.x, jogo.jogador.y - 20, "#ff5a3c");
+  criarFaiscas((jogo.jogador.x + adversario.x) / 2, (jogo.jogador.y + adversario.y) / 2, "#ffb347", 14);
   if (jogo.vida <= 0) {
     terminarPartida("Seu carro virou sucata");
   }
@@ -315,10 +414,14 @@ function verificarColisoes() {
     const sucata = jogo.sucatas[i];
     if (distancia(sucata, jogador) < sucata.raio + jogador.raio) {
       jogo.sucatas.splice(i, 1);
+      jogo.coletadas++;
       if (sucata.tipo === "dourada") {
+        jogo.douradas++;
         marcarPontos(PONTOS_DOURADA, sucata.x, sucata.y, "#ffd54a");
+        criarFaiscas(sucata.x, sucata.y, "#ffd54a", 12);
       } else {
         marcarPontos(PONTOS_SUCATA, sucata.x, sucata.y, "#e8e4da");
+        criarFaiscas(sucata.x, sucata.y, "#c9ced3", 6);
         jogo.sucatas.push(criarSucata("comum")); // repõe a peça comum
       }
     }
@@ -382,6 +485,9 @@ function terminarPartida(motivo) {
 
   elMotivoFim.textContent = motivo;
   elPontosFinais.textContent = jogo.pontos;
+  elStatSucatas.textContent = jogo.coletadas;
+  elStatDouradas.textContent = jogo.douradas;
+  elStatBatidas.textContent = jogo.batidas;
   atualizarPlacar();
   desenhar();
   mostrar(telaFim);
@@ -414,6 +520,9 @@ function atualizarPlacar() {
     elBarraVida.style.backgroundColor = "#e0452b";
   }
   elTempo.textContent = Math.ceil(jogo.tempoRestante);
+  // Avisos visuais: relógio vermelho no fim e barra de vida piscando
+  elTempo.classList.toggle("alerta", jogo.estado === "jogando" && jogo.tempoRestante <= TEMPO_ALERTA);
+  elBarraVida.parentElement.classList.toggle("critica", jogo.vida > 0 && jogo.vida <= 20);
   elRecorde.textContent = jogo.recorde;
 }
 
@@ -486,6 +595,21 @@ function desenharCarro(carro, cor, inimigo) {
   ctx.save();
   ctx.translate(carro.x, carro.y);
   ctx.rotate(carro.angulo);
+
+  // luz dos faróis (só o carro do jogador)
+  if (!inimigo) {
+    const luz = ctx.createLinearGradient(20, 0, 150, 0);
+    luz.addColorStop(0, "rgba(255, 244, 194, 0.32)");
+    luz.addColorStop(1, "rgba(255, 244, 194, 0)");
+    ctx.fillStyle = luz;
+    ctx.beginPath();
+    ctx.moveTo(20, -7);
+    ctx.lineTo(150, -48);
+    ctx.lineTo(150, 48);
+    ctx.lineTo(20, 7);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   // sombra
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
@@ -624,6 +748,8 @@ function desenharTextos() {
 function desenhar() {
   ctx.save();
   if (jogo.tremor > 0) {
+    ctx.fillStyle = "#2a2520"; // cobre as bordas que o tremor deixaria vazias
+    ctx.fillRect(0, 0, LARGURA, ALTURA);
     ctx.translate(aleatorio(-5, 5), aleatorio(-5, 5));
   }
   ctx.drawImage(fundo, 0, 0);
@@ -637,8 +763,10 @@ function desenhar() {
       desenharCarro(jogo.jogador, "#f2b705", false);
     }
   }
+  desenharParticulas();
   desenharTextos();
   ctx.restore();
+  desenharFlash(); // fora do tremor, para cobrir a tela inteira
 }
 
 // ---------- Laço do jogo ----------
@@ -648,7 +776,9 @@ function atualizar(dt) {
   moverAdversarios(dt);
   jogo.invencivel = Math.max(0, jogo.invencivel - dt);
   jogo.tremor = Math.max(0, jogo.tremor - dt);
+  jogo.flash = Math.max(0, jogo.flash - dt);
   verificarColisoes();
+  atualizarParticulas(dt);
   atualizarTextos(dt);
   if (jogo.estado === "jogando") {
     atualizarTempo(dt);
@@ -688,6 +818,11 @@ function iniciarPartida() {
   jogo.vida = VIDA_MAXIMA;
   jogo.invencivel = 0;
   jogo.tremor = 0;
+  jogo.flash = 0;
+  jogo.particulas = [];
+  jogo.coletadas = 0;
+  jogo.douradas = 0;
+  jogo.batidas = 0;
   jogo.adversarios = [];
   for (let i = 0; i < ADVERSARIOS_INICIAIS; i++) {
     jogo.adversarios.push(criarAdversario());
