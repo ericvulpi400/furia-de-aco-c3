@@ -17,4 +17,4 @@ As regras previstas para a partida são:
 
 ## Uso de inteligência artificial
 
-O código desta etapa foi escrito com o auxílio do Claude. O ChatGPT auxiliou na revisão do README e na organização dos arquivos para o primeiro commit.
+O código desta etapa foi revisado com o auxílio do Claude. 
