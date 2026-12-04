@@ -1,6 +1,6 @@
 // =========================================================
 // Fúria de Aço: Ferro-Velho
-// Etapa 4: adversários, colisões e vida
+// Etapa 5: tempo, fim de rodada e reinício
 // =========================================================
 
 // ---------- Configurações ----------
@@ -31,6 +31,9 @@ const ADVERSARIOS_INICIAIS = 2;
 const INTERVALO_ADVERSARIO = 20; // segundos para entrar mais um
 const TEMPO_INVENCIVEL = 1.2;    // segundos sem levar dano após uma batida
 const CORES_ADVERSARIOS = ["#c4561f", "#b8322a", "#8e44ad", "#2f7fbf", "#2e9a5a", "#d0d0d0"];
+// Partida
+const DURACAO_PARTIDA = 90;
+const CHAVE_RECORDE = "furia-de-aco-recorde";
 
 // ---------- Elementos da página ----------
 const canvas = document.getElementById("tela");
@@ -42,6 +45,12 @@ const botaoReiniciar = document.getElementById("botao-reiniciar");
 const elPontos = document.getElementById("pontos");
 const elVida = document.getElementById("vida");
 const elBarraVida = document.getElementById("barra-vida-cheia");
+const elTempo = document.getElementById("tempo");
+const elRecorde = document.getElementById("recorde");
+const elPontosFinais = document.getElementById("pontos-finais");
+const elMotivoFim = document.getElementById("motivo-fim");
+const elMensagemRecorde = document.getElementById("mensagem-recorde");
+const telaPausa = document.getElementById("tela-pausa");
 
 // ---------- Estado da partida ----------
 // Tudo o que muda durante o jogo fica neste objeto.
@@ -58,6 +67,8 @@ const jogo = {
   proximoAdversario: 0,
   invencivel: 0,
   tremor: 0,
+  tempoRestante: DURACAO_PARTIDA,
+  recorde: carregarRecorde(),
   ultimoQuadro: 0,
   idQuadro: 0,
 };
@@ -72,6 +83,9 @@ function aoApertarTecla(evento) {
   if (TECLAS_DO_JOGO.includes(evento.code)) {
     teclas[evento.code] = true;
     evento.preventDefault(); // impede as setas de rolarem a página
+  }
+  if (evento.code === "KeyP") {
+    alternarPausa();
   }
 }
 
@@ -287,6 +301,9 @@ function levarDano(adversario) {
   adversario.velocidade = -140;
   adversario.atordoado = 0.8;
   criarTexto("-" + DANO_BATIDA, jogo.jogador.x, jogo.jogador.y - 20, "#ff5a3c");
+  if (jogo.vida <= 0) {
+    terminarPartida("Seu carro virou sucata");
+  }
 }
 
 // ---------- Colisões ----------
@@ -325,6 +342,65 @@ function verificarColisoes() {
   }
 }
 
+// ---------- Tempo, pausa e fim ----------
+function atualizarTempo(dt) {
+  jogo.tempoRestante -= dt;
+  if (jogo.tempoRestante <= 0) {
+    jogo.tempoRestante = 0;
+    terminarPartida("Tempo esgotado");
+  }
+}
+
+function carregarRecorde() {
+  try {
+    return Number(localStorage.getItem(CHAVE_RECORDE)) || 0;
+  } catch (erro) {
+    return 0; // alguns navegadores bloqueiam o localStorage
+  }
+}
+
+function salvarRecorde(valor) {
+  try {
+    localStorage.setItem(CHAVE_RECORDE, String(valor));
+  } catch (erro) {
+    // sem localStorage o recorde vale só enquanto a página estiver aberta
+  }
+}
+
+function terminarPartida(motivo) {
+  jogo.estado = "fim";
+  cancelAnimationFrame(jogo.idQuadro);
+
+  const bateuRecorde = jogo.pontos > jogo.recorde;
+  if (bateuRecorde) {
+    jogo.recorde = jogo.pontos;
+    salvarRecorde(jogo.recorde);
+    mostrar(elMensagemRecorde);
+  } else {
+    esconder(elMensagemRecorde);
+  }
+
+  elMotivoFim.textContent = motivo;
+  elPontosFinais.textContent = jogo.pontos;
+  atualizarPlacar();
+  desenhar();
+  mostrar(telaFim);
+  botaoReiniciar.focus();
+}
+
+function alternarPausa() {
+  if (jogo.estado === "jogando") {
+    jogo.estado = "pausado";
+    cancelAnimationFrame(jogo.idQuadro);
+    mostrar(telaPausa);
+  } else if (jogo.estado === "pausado") {
+    jogo.estado = "jogando";
+    esconder(telaPausa);
+    jogo.ultimoQuadro = performance.now();
+    jogo.idQuadro = requestAnimationFrame(quadro);
+  }
+}
+
 // ---------- Placar (HTML) ----------
 function atualizarPlacar() {
   elPontos.textContent = jogo.pontos;
@@ -337,6 +413,8 @@ function atualizarPlacar() {
   } else {
     elBarraVida.style.backgroundColor = "#e0452b";
   }
+  elTempo.textContent = Math.ceil(jogo.tempoRestante);
+  elRecorde.textContent = jogo.recorde;
 }
 
 // ---------- Desenho: chão da arena ----------
@@ -572,6 +650,9 @@ function atualizar(dt) {
   jogo.tremor = Math.max(0, jogo.tremor - dt);
   verificarColisoes();
   atualizarTextos(dt);
+  if (jogo.estado === "jogando") {
+    atualizarTempo(dt);
+  }
   atualizarPlacar();
 }
 
@@ -613,6 +694,9 @@ function iniciarPartida() {
   }
   jogo.proximoAdversario = INTERVALO_ADVERSARIO;
 
+  jogo.tempoRestante = DURACAO_PARTIDA;
+  esconder(telaPausa);
+
   soltarTodasAsTeclas();
   botaoJogar.blur();      // tira o foco do botão para o Espaço/Enter não reiniciar
   botaoReiniciar.blur();
@@ -633,7 +717,11 @@ document.addEventListener("keydown", aoApertarTecla);
 document.addEventListener("keyup", aoSoltarTecla);
 window.addEventListener("blur", () => {
   soltarTodasAsTeclas();
+  if (jogo.estado === "jogando") {
+    alternarPausa(); // pausa sozinho se você trocar de aba ou janela
+  }
 });
 
 // Desenha a arena vazia atrás da tela inicial
+elRecorde.textContent = jogo.recorde;
 desenhar();
